@@ -88,14 +88,14 @@ function baseRelease(entries) {
   return entries.find((entry) => entry.status === "stable" && entry.version === line(entry.version)) ?? null;
 }
 
-export function planUpdates(candidates, tested) {
+export function planUpdates(candidates, tested, { prerelease = false } = {}) {
   if (tested.length === 0) {
     return [];
   }
   const lowest = tested.reduce((low, entry) => (compareVersions(entry.version, low) < 0 ? entry.version : low), tested[0].version);
-  // A repository that tests no prerelease has no place for one, so prereleases are only planned
-  // for repositories that already test one.
-  const testsPrerelease = tested.some((entry) => entry.status !== "stable");
+  // Prereleases are planned for repositories configured to test them, and for repositories that
+  // already test one, as their prerelease entry has to follow the releases.
+  const testsPrerelease = prerelease || tested.some((entry) => entry.status !== "stable");
   const updates = [];
   for (const candidate of candidates) {
     if (compareVersions(candidate.version, lowest) < 0) {

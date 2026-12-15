@@ -104,9 +104,9 @@ The tested versions are read from the workflow files by a script, no LLM is invo
   a `godot-versions` key as a JSON list passed to a reusable workflow (`'["4.5.1", "4.6.2"]'`).
 * The status comes from a `godot-status` or `godot-status-version` key of the same mapping, it is stable without one.
 * Expressions such as `${{ inputs.godot-version }}` and commented out lines are ignored.
-* Prereleases are only planned for repositories that already test one.
+* Prereleases are planned for the repositories configured in `PRERELEASE_WORKFLOWS` and for repositories that already test one.
 
-For each issue it also opens a pull request on the branch `TASK-<issue>` that updates these values, it never adds or removes lines:
+For each issue it also opens a pull request on the branch `TASK-<issue>` that updates these values:
 
 * In a stable list, the patches of a line other than its base release are swapped for the latest release,
   and a new version line is added in version order.
@@ -114,6 +114,12 @@ For each issue it also opens a pull request on the branch `TASK-<issue>` that up
   unless it holds the base release of the line.
 * A line that is only set by `include` entries or step inputs with its base release has no place for the latest release,
   the base release is tested on purpose and the update is skipped, no issue is opened for it.
+* A released prerelease moves from its `include` entry to the stable list of its matrix, so it is tested like the other stable releases,
+  for example with `.Net` too. The entry is removed, and the `include` key with it when no other entry is left.
+  An entry with values the matrix doesn't give every combination, such as `windows: true`, is kept and only turned stable.
+* A new prerelease gets an `include` entry in the workflows listed in `PRERELEASE_WORKFLOWS` as `<repository>:<workflow file>`,
+  in every matrix with a stable `godot-version` list and a `godot-status` list.
+  The entry repeats the matrix values with a single entry, such as `dotnet-version: 'net10.0'`.
 * An update without a list or entry to change, such as a new version line in a repository without a stable list, is listed in the issue as a manual change.
 * The README is not changed.
 
@@ -123,7 +129,7 @@ A closed pull request is not opened again for the same plan.
 The GitHub App needs the repository permissions **Issues**, **Contents**, **Pull requests** and **Workflows**
 and the organization permission **Projects** with read and write access.
 
-The checked repositories are listed in the workflow.
+The checked repositories and the workflows that test prereleases are listed in the workflow.
 A manual run from the **Actions** tab can use `dry_run` to only show the result and the changes in the log.
 
 ## Workflow Run Cleanup

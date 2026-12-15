@@ -13,7 +13,20 @@ const ISSUE_PREFIX = process.env.ISSUE_PREFIX || "TASK";
 const TRIAGE_FAILED_LABEL = process.env.TRIAGE_FAILED_LABEL || "triage:failed";
 const PULL_LABELS = (process.env.PULL_LABELS ?? "").split(",").map((label) => label.trim()).filter(Boolean);
 const DRY_RUN = process.env.DRY_RUN === "true";
+// The workflows that test the latest prerelease, as `<repository>:<workflow file>` entries.
+const PRERELEASE_WORKFLOWS = prereleaseWorkflows(process.env.PRERELEASE_WORKFLOWS ?? "");
 const RELEASES_REPOSITORY = "godotengine/godot-builds";
+
+function prereleaseWorkflows(text) {
+  const workflows = new Map();
+  for (const entry of text.split(/[\s,]+/).filter(Boolean)) {
+    const [repository, file] = entry.split(":");
+    if (repository && file) {
+      workflows.set(repository, [...(workflows.get(repository) ?? []), `.github/workflows/${file}`]);
+    }
+  }
+  return workflows;
+}
 
 function summary(text) {
   if (process.env.GITHUB_STEP_SUMMARY) {
@@ -224,7 +237,7 @@ function pullBody(repository, issueNumber, updates, manual, plan, sha) {
     ...updates.map(describeUpdate),
     ...manualNote(manual),
     "",
-    "The release check only changed the values of the `godot-version` and `godot-status` keys of the matrix lists, `include` entries and step inputs.",
+    "The release check only changed the values of the `godot-version` and `godot-status` keys of the matrix lists, `include` entries and step inputs, and the `include` entries of prereleases.",
     "",
     `Closes #${issueNumber}`,
     "",
@@ -314,7 +327,7 @@ function previewChanges(files, changes) {
 }
 
 async function syncChanges(repository, issues, files, pending, tested, write) {
-  const changes = applyUpdates(files, pending);
+  const changes = applyUpdates(files, pending, { prerelease: PRERELEASE_WORKFLOWS.get(repository) ?? [] });
   const actionable = pending.filter((update) => !changes.skipped.includes(update));
   if (actionable.length === 0) {
     return "no change | no change";
@@ -341,7 +354,7 @@ async function checkRepository(repository, candidates, write) {
     return `| ${repository} | no Godot workflow | | | |`;
   }
   const tested = testedVersions(files);
-  const updates = planUpdates(candidates, tested);
+  const updates = planUpdates(candidates, tested, { prerelease: PRERELEASE_WORKFLOWS.has(repository) });
   const updateNames = updates.map((update) => releaseName(update.release)).join(", ") || "none";
   const issues = updates.length > 0 ? await findCheckIssues(repository) : [];
   const handled = issues.filter((issue) => issue.state === "closed" && !issue.labels.some((label) => label.name === TRIAGE_FAILED_LABEL));
