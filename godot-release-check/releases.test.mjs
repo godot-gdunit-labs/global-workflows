@@ -73,8 +73,8 @@ test("normalizeTested drops invalid entries and duplicates", () => {
   assert.deepEqual(names(result), ["4.7-stable", "4.8-dev7"]);
 });
 
-const plan = (candidates, testedNames) =>
-  planUpdates(candidates, tested(...testedNames)).map((update) => ({
+const plan = (candidates, testedNames, options) =>
+  planUpdates(candidates, tested(...testedNames), options).map((update) => ({
     release: releaseName(update.release),
     replaced: names(update.replaced),
     newLine: update.newLine,
@@ -164,6 +164,13 @@ test("planUpdates plans prereleases only for repositories that already test one"
   assert.deepEqual(plan(selectCandidates(RELEASES), ["4.7-stable"]), [{ release: "4.7.2-stable", replaced: [], newLine: false }]);
   assert.deepEqual(plan(selectCandidates(RELEASES), ["4.7.2-stable", "4.6-rc1"]), [
     { release: "4.6.3-stable", replaced: ["4.6-rc1"], newLine: false },
+    { release: "4.8-beta2", replaced: [], newLine: true },
+  ]);
+});
+
+test("planUpdates plans prereleases for repositories configured to test them", () => {
+  assert.deepEqual(plan(selectCandidates(RELEASES), ["4.7-stable"], { prerelease: true }), [
+    { release: "4.7.2-stable", replaced: [], newLine: false },
     { release: "4.8-beta2", replaced: [], newLine: true },
   ]);
 });

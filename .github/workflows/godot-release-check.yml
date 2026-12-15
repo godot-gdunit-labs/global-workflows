@@ -23,6 +23,8 @@ concurrency:
 
 env:
   REPOSITORIES: 'gdUnit4,gdUnit4Net,gdUnit4NetExamples,gdUnit4-action'
+  # The workflows that test the latest Godot prerelease in an `include` entry of their matrix
+  PRERELEASE_WORKFLOWS: 'gdUnit4:ci-pr.yml,gdUnit4Net:ci-pr.yml'
   ISSUE_ASSIGNEE: 'MikeSchulze'
   PULL_LABELS: 'Exclude from release notes'
 
