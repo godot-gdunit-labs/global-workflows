@@ -8,7 +8,7 @@
   "dependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
-    "fast-xml-parser": "5.12.1",
+    "fast-xml-parser": "5.12.2",
     "globals": "17.15.0",
     "jsonc-parser": "3.3.1",
     "markdownlint": "0.42.2",
